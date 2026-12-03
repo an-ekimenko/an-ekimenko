@@ -25,13 +25,12 @@ Solutions & Integration Architect specializing in fault-tolerant data ecosystems
 ### [2. Deterministic-Guarded AI Master Data Entity Resolution Engine](https://github.com/an-ekimenko/LangChain4j_StEntityResolution.git)
 *Target Systems: 1C ERP Staging | MS SQL Server | Local LLM (Ollama) | SAP BW/4HANA*
 
-- **Architectural Challenge & Solution:** Architected and implemented **LangChain4j_StEntityResolution** in Java 17 and Google Guice 7 to normalize unstandardized unit strings (`st_Name`) coming from volatile 1C ERP staging tables before loading into SAP BW/4HANA.
+- **Architectural Challenge & Solution:** Architected and implemented **LangChain4j_StEntityResolution** in Java 17 and Google Guice 7 to normalize unstandardized unit strings coming from volatile 1C ERP staging tables before loading into SAP BW/4HANA.
 * **Key Architectural Highlights:**
-  * **Quarantine & Override Lifecycle:** Uses an exception-only override table (`GoodsWholesale_AISpaceType`) and a moderated dictionary (`MDM_Unit_Dictionary` with `AUTO_VERIFIED` / `NEEDS_REVIEW` states) to cache resolved keys and eliminate redundant LLM calls.
-  * **Structured Outputs & Externalized YAML Guardrails:** Enforces LangChain4j JSON Schema outputs (`qwen2.5:7b`) audited by `NumericGuardrail`, decoupling stemming/alias rules into external YAML configs (`unit-rules.yml`, `container-rules.yml`) and recovering container typos via bounded Levenshtein + Jaro-Winkler similarity (`>= 0.90`).
+  * **Quarantine & Override Lifecycle:** Uses a moderated dictionary (`MDM_Unit_Dictionary` with `APPROVED`, `AUTO_VERIFIED`, `NEEDS_REVIEW` states) to cache resolved keys and eliminate redundant LLM calls.
+  * **Structured Outputs & Externalized YAML Guardrails:** Enforces LangChain4j JSON Schema outputs (`qwen2.5:7b`) audited by `NumericGuardrail`, decoupling stemming/alias rules into external YAML configs (`unit-rules.yml`, `container-rules.yml`) and recovering container typos via bounded Levenshtein + Jaro-Winkler similarity.
   * **Multi-Stage Validation & Automated Rule Discovery:** Combines YAML-driven single-letter unit guards, lexical/script checks, and an LLM-as-a-Judge verifier (`UnitVerifierAgent`), while `UnknownRulesCollector` logs unrecognized tokens and exports frequency-sorted YAML rule templates (`*-candidates.yml`) for human-in-the-loop review.
-  * **Resilient Delta Persistence:** Performs pre-persistence `LEFT JOIN` delta lookups, SAP BW `YYYYMMDD` date parsing, and batched Hibernate upserts with monotonic-clock exponential backoff and YAML execution receipts (`result.yaml`).
-
+ 
 ### 3. Decoupled KPI & Surcharge Analytical Ingestion Pipeline
 
 *Target Systems: SAP BW Data Bus | Corporate Data Warehouses*
