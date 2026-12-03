@@ -6,8 +6,7 @@ Solutions & Integration Architect specializing in fault-tolerant data ecosystems
 
 * **Architectural Governance & Design:** Domain-Driven Modularization (DDD), Separation of Concerns (SoC), Metadata-Driven Extensibility, Fault-Tolerant & Self-Healing Systems, Zero-Downtime Security Lifecycle, NFR Optimization (Throughput, Reliability, Observability).
 * **Integration & Data Engineering:** End-to-End ETL/ELT Pipelines, Multi-Source Ingestion (REST/OAuth2, JDBC, Legacy File Formats), Idempotent Data Processing & Deduplication, Transactional Batching, High-Concurrency Stream Orchestration.
-* **Technology Ecosystem:** Java Enterprise (JDK 17+), Reactive Streams (RxJava 3), AI & LLM Orchestration (LangChain4j, Ollama Structured Outputs), Dependency Injection (Google Guice), Resilience Patterns (Exponential Backoff & Jitter, Circuit/Budget Controls), Hibernate / HikariCP, Apache HttpClient 5, Automated QA (JUnit 5, Mockito), Structured Observability & Telemetry.
-
+* **Technology Ecosystem:** Java Enterprise (JDK 17+), Reactive Streams (RxJava 3), AI & LLM Orchestration (LangChain4j, Ollama Structured Outputs, Deterministic Guardrails & LLM-as-a-Judge), NLP & Fuzzy Matching (Apache Commons Text), Dependency Injection (Google Guice), Resilience Patterns (Exponential Backoff & Jitter, Circuit/Budget Controls), Hibernate / HikariCP, Apache HttpClient 5, Automated QA (JUnit 5, Mockito), Structured Observability & Telemetry.
 
 ---
 ## 🏗 Selected Enterprise Architectural Solutions
@@ -26,12 +25,12 @@ Solutions & Integration Architect specializing in fault-tolerant data ecosystems
 ### [2. Deterministic-Guarded AI Master Data Entity Resolution Engine](https://github.com/an-ekimenko/LangChain4j_StEntityResolution.git)
 *Target Systems: 1C ERP Staging | MS SQL Server | Local LLM (Ollama) | SAP BW/4HANA*
 
-- **Architectural Challenge & Solution:** Developed **LangChain4j_StEntityResolution** in Java 17 and Google Guice 7 to standardize unit strings from 1C ERP before SAP BW/4HANA loading.
+- **Architectural Challenge & Solution:** Architected and implemented **LangChain4j_StEntityResolution** in Java 17 and Google Guice 7 to normalize unstandardized unit strings (`st_Name`) coming from volatile 1C ERP staging tables before loading into SAP BW/4HANA.
 * **Key Architectural Highlights:**
-  * **Quarantine & Override Lifecycle:** Utilizes exception and dictionary tables with lifecycle states and key caching to minimize redundant LLM processing.
-  * **Structured Outputs & Guardrails:** Employs deterministic JSON schemas and numeric guardrails via LangChain4j and local models.
-  * **Multi-Stage Validation:** Combines lexical matching (Apache Commons Text) with a secondary AI validation agent.
-  * **Resilient Delta Persistence:** Manages delta lookups, date parsing, and batched persistence with resilience patterns and receipt generation.
+  * **Quarantine & Override Lifecycle:** Uses an exception-only override table (`GoodsWholesale_AISpaceType`) and a moderated dictionary (`MDM_Unit_Dictionary` with `AUTO_VERIFIED` / `NEEDS_REVIEW` states) to cache resolved keys and eliminate redundant LLM calls.
+  * **Structured Outputs & Externalized YAML Guardrails:** Enforces LangChain4j JSON Schema outputs (`qwen2.5:7b`) audited by `NumericGuardrail`, decoupling stemming/alias rules into external YAML configs (`unit-rules.yml`, `container-rules.yml`) and recovering container typos via bounded Levenshtein + Jaro-Winkler similarity (`>= 0.90`).
+  * **Multi-Stage Validation & Automated Rule Discovery:** Combines YAML-driven single-letter unit guards, lexical/script checks, and an LLM-as-a-Judge verifier (`UnitVerifierAgent`), while `UnknownRulesCollector` logs unrecognized tokens and exports frequency-sorted YAML rule templates (`*-candidates.yml`) for human-in-the-loop review.
+  * **Resilient Delta Persistence:** Performs pre-persistence `LEFT JOIN` delta lookups, SAP BW `YYYYMMDD` date parsing, and batched Hibernate upserts with monotonic-clock exponential backoff and YAML execution receipts (`result.yaml`).
 
 ### 3. Decoupled KPI & Surcharge Analytical Ingestion Pipeline
 
