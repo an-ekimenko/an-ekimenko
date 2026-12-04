@@ -11,16 +11,19 @@ Solutions & Integration Architect specializing in fault-tolerant data ecosystems
 ---
 ## 🏗 Selected Enterprise Architectural Solutions
 
-### 1. [Reactive Multi-Module Data Transformation & Ingestion Engine](https://github.com/an-ekimenko/DataTransformationRxWorkers.git)
+### 1. [Reactive Multi-Module Data Transformation & Ingestion Engine](https://github.com/an-ekimenko/DataTransformationRxWorkers)
 
-*Target Systems: MS SQL Server Staging | Oracle Database | SAP BW/4HANA*
+*Target Systems: Enterprise REST APIs | Oracle Database | MS SQL Server Staging (PSA) | SAP BW/4HANA*
 
-* **Architectural Challenge & Solution:** Asynchronous multi-module ETL pipeline (`ACN_Worker` and `FI_Worker`) on **RxJava 3** and **Google Guice 7** for concurrent API/Oracle DB ingestion (`CompletableFuture`) and MS SQL Server (PSA) staging loads.
-* **Key Architectural Highlights:**
-  * **`AbstractResilientWorker` Base Class:** Manages lifecycle safety, monotonic budget tracking (`System.nanoTime()` vs `max_timeout_ms`), exponential backoff with jitter (`ThreadLocalRandom` via `RANDOMIZATION_FACTOR`), and fast-fail retry pruning.
-  * **Scheduling & Concurrency:** Utilizes a `2000 ms` window with `lastExecutionMap` deduplication, RxJava `isRunning()` gates, and `AtomicBoolean` locks to eliminate overlap and database lock contention.
-  * **Shared Infrastructure & CLI:** Centralizes **HikariCP** connections in `SharedInfraModule` (`SessionFactory`), loads JPA entities via `entities.yaml`, and supports dynamic worker discovery through `application.yaml` (`xn` / `xn <alias>`).
-  * **Testing (`JUnit 5` & `Mockito`):** Full test suite across 4 Maven modules (`AbstractResilientWorkerTest`, `RxSchedulerMainTest`, `ACN_AppTest`, `FI_AppTest`, custom IO/deserializer tests) utilizing `@TempDir` and static mocks.
+- **Architectural Challenge & Solution:** Enterprise reporting in **SAP BW/4HANA** required scheduled synchronization of heterogeneous telemetry and financial accounting metrics from disparate upstream gateways without thread exhaustion or database lock contention. Architected and built a modular, asynchronous ETL orchestration engine on **RxJava 3** and **Google Guice 7** hosting two specialized domain workers:
+  - **`ACN_Worker` *(Corporate Client Telemetry)*:** Extracts monthly active corporate client statistics from REST APIs for the preceding reporting period (`Europe/Minsk`) and loads deduplicated metrics into MS SQL Server.
+  - **`FI_Worker` *(Financial Indicators — Form 12)*:** Concurrently pulls current balance sheet payloads from REST APIs and historical baseline KPI snapshots from **Oracle Database** (`CompletableFuture`), computing accounting indicators on the fly (Revenue, Net Profit, Return on Sales) before staging into MS SQL Server.
+- **Key Architectural Highlights:**
+  - **`AbstractResilientWorker` Base Class:** Encapsulates lifecycle safety, monotonic execution time budgeting (`System.nanoTime()` vs `max_timeout_ms`), overflow-safe exponential backoff with jitter (`ThreadLocalRandom` via `RANDOMIZATION_FACTOR`), and fast-fail retry pruning across all worker modules.
+  - **Jitter-Tolerant Scheduling & Two-Tier Backpressure:** Evaluates schedules within a `2000 ms` execution window paired with `lastExecutionMap` slot deduplication, RxJava `isRunning()` stream gates, and `AtomicBoolean` execution locks to prevent overlapping runs and MS SQL exclusive lock (`X-lock`) contention.
+  - **Shared Connection Pooling & Metadata-Driven Persistence:** Centralizes a singleton **HikariCP** connection pool in `SharedInfraModule` (`SessionFactory`), dynamically loads JPA entity models via classpath reflection from `entities.yaml`, and supports CLI crisis-mode overrides (`xn` / `xn <alias>`) defined in `application.yaml`.
+  - **Testing (`JUnit 5` & `Mockito`):** Comprehensive unit test suite across all 4 Maven modules (`AbstractResilientWorkerTest`, `RxSchedulerMainTest`, `ACN_AppTest`, `FI_AppTest`, custom JSON deserializers, and atomic `ExecutionResultWriterTest`) utilizing `@TempDir` and static mocks.
+
 
 ### [2. Deterministic-Guarded AI Master Data Entity Resolution Engine](https://github.com/an-ekimenko/LangChain4j_StEntityResolution.git)
 *Target Systems: 1C ERP Staging | MS SQL Server | Local LLM (Ollama) | SAP BW/4HANA*
