@@ -63,13 +63,14 @@ Solutions & Integration Architect specializing in fault-tolerant data ecosystems
   - [**ActiveClientsNumber** *(Corporate Client Activity & Monthly Metrics Agent)*](https://github.com/an-ekimenko/ActiveClientsNumber): Collects monthly and cumulative year-to-date statistics of active corporate clients segmented by corporate member codes (`memberCode`) into MS SQL Server to feed **SAP BW/4HANA** B2B analytics. Dynamically resolves preceding calendar month boundaries anchored to `Europe/Minsk`, executes two-step OAuth2 authentication with in-memory token caching, deduplicates records by composite keys (`YYYYMM` + `memberCode`), and extends jittered exponential backoff retries to the Hibernate DAO layer to survive MS SQL deadlocks (`Error 1205`).
 
 ### [5. Dynamic Cryptographic SSL/TLS Trust Store Hot-Swapping System](https://github.com/an-ekimenko/CryptoCertLoader)
-*Target Systems: JVM Security Infrastructure | Distributed Integration Apps*
-* **Architectural Challenge & Solution:** Designed a zero-dependency, pluggable shared-library component automating SSL certificate verification and trust boundaries across neighboring operational modules. It enables enterprise client applications to survive upstream corporate certificate rotations with zero service downtime.
-* **Solutions & Decoupling Highlights:**
-  * **In-Memory SSLContext Hot-Swapping:** Programmatically intercepts remote certificate chains atomically during secure TLS handshakes using low-overhead discarding body handlers. It updates the physical trust store (cacerts) and dynamically injects the modified SSLContext into active JVM memory on-the-fly, allowing active network clients to leverage fresh certificates instantly without requiring application restarts.
-  * **Validity & Unique Metadata Mapping:** Generates deterministic unique aliases based on X500Principal signatures and automatically replaces local certificates failing validation checks, keeping the trust store clean.
-  * **Proactive Backup & Rollback Pipeline:** Implements transactional atomicity for filesystem writes. Generates automated, timestamped backups of the master cacerts file before committing updates, triggering immediate rollback sequences upon detecting I/O faults to protect JVM security integrity.
+*Target Systems: JVM Security Infrastructure (`cacerts`) | Corporate API Gateways | Distributed Integration Agents*
 
+- **Architectural Challenge & Solution:** Frequent upstream SSL/TLS certificate rotations on corporate API gateways caused `PKIX path building failed` outages across scheduled ETL agents. Engineered **CryptoCertLoader** as a zero-dependency Java shared library (built purely on standard JDK `java.net.http.HttpClient` and `javax.net.ssl`) that programmatically intercepts remote certificate chains, updates the JVM `cacerts` truststore, and hot-swaps the active `SSLContext` at runtime without process restarts.
+- **Solutions & Decoupling Highlights:**
+  - **Authenticated Handshake Interception (`CertUpdater` Facade):** Exposes a clean Facade API that injects credentials directly into the initial handshake request—preventing strict enterprise gateways from dropping connections (`401`/`403`) before certificate inspection completes—while discarding response payloads immediately via `HttpResponse.BodyHandlers.discarding()` to prevent memory bloat.
+  - **In-Memory `SSLContext` Hot-Swapping (`KeyStoreManager`):** Re-initializes and injects the updated `SSLContext` directly into active JVM memory on the fly so HTTP connection pools  immediately leverage renewed certificates without restarting services.
+  - **Deterministic Aliasing & Transactional Rollback:** Generates unique certificate aliases from `X500Principal` signatures, automatically replaces expired local entries (`checkValidity`), and creates timestamped backups (`yyyyMMdd_HHmmss`) of `cacerts` prior to disk writes—triggering an immediate rollback on any I/O failure to protect JVM security integrity.
+    
 ---
 
 ## 📦 Global Artifact Deployment Topology
