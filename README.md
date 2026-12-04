@@ -34,20 +34,18 @@ Solutions & Integration Architect specializing in fault-tolerant data ecosystems
   - **Structured Outputs & Externalized YAML Guardrails:** Enforces LangChain4j JSON Schema outputs (`qwen2.5:7b`, `temperature = 0.0`) audited by `NumericGuardrail`. Externalizes unit and packaging dictionaries into `config/unit-rules.yml` and `config/container-rules.yml` for zero-recompilation updates, enforces canonical names on both standalone tokens and compound expressions, and automatically repairs container typos (e.g., `"канстра"` &rarr; `"канистра"`) using bounded Levenshtein distance and Jaro-Winkler similarity (`>= 0.90`).
   - **Multi-Stage Verification & Automated Rule Discovery:** Protects data integrity in `MappingValidationService` by blocking dropped numbers (e.g., preventing `"штука 180 грамм"` &rarr; `"шт"`), preserving scale multipliers (`тыс`, `млн`, `млрд`), and preventing unverified collapses of full words into single-letter units (`"лист"` &rarr; `"л"`). Suspicious pairs undergo secondary semantic auditing via an **LLM-as-a-Judge** agent (`UnitVerifierAgent`), while `UnknownRulesCollector` logs unrecognized tokens and exports frequency-sorted YAML candidate templates (`*-candidates.yml`) for human-in-the-loop dictionary expansion.
  
-### 3. Decoupled KPI & Surcharge Analytical Ingestion Pipeline
+#### 3. Decoupled KPI & Surcharge Analytical Ingestion Pipeline
 
-*Target Systems: SAP BW Data Bus | Corporate Data Warehouses*
+*Target Systems: Corporate Excel Workbooks (UNC Network Shares) | SAP BW Data Bus | Enterprise Data Warehouses*
 
-* **Architectural Challenge & Solution:** Replaced a set of tightly coupled legacy monolith classes with a modular ingestion architecture designed around strict **Separation of Concerns (SoC)** and **Single Responsibility Principles (SRP)**. This architectural blueprint is deployed across **two distinct yet structurally aligned extraction utilities** targeting corporate spreadsheets:
-  * **[FuelSurchargesCalculation](https://github.com/an-ekimenko/FuelSurchargesCalculation.git)** — Specifically engineered to parse critical retail fuel surcharge structures.
-  * **[PlannedFuelKPI](https://github.com/an-ekimenko/PlannedFuelKPI.git)** — Designed to extract complex, volatile multi-layered organizational Key Performance Indicators.
-  
-  By isolating initialization, file streaming, cell-parsing, and serialization into independent components, both systems completely shield downstream analytical platforms from evolving worksheet structures.
-
-* **Solutions & Decoupling Highlights:**
-  * **Stateful Tracking Pattern:** Implemented dynamic state-aware processing to resolve vertical merged cell vectors (where native evaluations drop cell value properties outside the top-left coordinate origin), maintaining the context of parent metrics during row-by-row traversal without heavy in-memory multi-pass caching.
-  * **Loose Coupling via Abstraction:** Utilized Factory-like dynamic binary signature analysis to completely decouple low-level components from concrete spreadsheet classes. The initialization layer remains unchanged even if future library updates introduce new file extensions, while successfully neutralizing manual human error (improperly renamed files).
-  * **Zero-Loss Precision Control:** Enforced arithmetic ledger stability with programmatic ceiling rules via exact `BigDecimal` mapping, preventing scientific exponential notations and multi-million rounding drift within the automated SAP integration bus.
+- **Architectural Challenge & Solution:** Replaced tightly coupled legacy monolith scripts with a modular ingestion architecture built around strict **Separation of Concerns (SoC)** and **Single Responsibility Principles (SRP)**. This architectural blueprint powers **two specialized extraction utilities** that transform volatile, manually maintained corporate Excel spreadsheets into flat UTF-8 semicolon-delimited files for automated **SAP BW** ingestion:
+  - **[FuelSurchargesCalculation](https://github.com/an-ekimenko/FuelSurchargesCalculation)** *(Retail Fuel Surcharge & Margin Aggregator)*: Extracts retail fuel pricing parameters, operational types, and percentage trade margins from master corporate workbooks (`.xls`/`.xlsx`), normalizing decimal scaling and percentage multipliers into clean CSV feeds for SAP BW retail analytics.
+  - **[PlannedFuelKPI](https://github.com/an-ekimenko/PlannedFuelKPI)** *(Corporate KPI & Monthly Production Target Extractor)*: Parses multi-layered corporate planning spreadsheets with dynamically changing row structures and vertically merged cells, extracting parent Key Performance Indicators (`KPI`) alongside 12-month subsidiary production targets (`PON`) for SAP BW planning cubes.
+- **Solutions & Decoupling Highlights:**
+  - **Stateful Tracking Pattern for Merged Cells:** Resolves vertically merged cell blocks (where Apache POI evaluates secondary rows as `BLANK`) by preserving parent KPI and date context during single-pass row-by-row traversal—handling dynamic row insertions without heavy in-memory multi-pass caching.
+  - **Lock-Free Concurrent Reading & Retry Publication:** Bypasses Windows OS file locks (`FileInputStream` shared reads) when corporate workbooks on UNC shares are actively open by accounting staff, and wraps output publication in an **Exponential Backoff Retry Policy** to survive concurrent file-access collisions with downstream SAP BW extractors.
+  - **Dynamic Format Detection (`WorkbookFactory`):** Uses binary signature analysis (magic numbers) rather than hardcoded `HSSF`/`XSSF` constructors to transparently process workbooks even when operators manually misname file extensions (`.xls` vs. `.xlsx`).
+  - **Zero-Loss Precision Control:** Eliminates floating-point drift and scientific notation (`1.2E+2`) by normalizing regional decimal separators (`,` &rarr; `.`) and enforcing strict `BigDecimal` scaling (`RoundingMode.CEILING` / `HALF_UP`) before writing to the SAP integration bus.
 
 ### 4. Resilient REST-to-PSA Enterprise Ingestion Agents Suite
 *Target Systems: Enterprise REST APIs | Microsoft IIS 10.0 / 1C:TOiR | MS SQL Server Staging (PSA) | SAP BW/4HANA*
