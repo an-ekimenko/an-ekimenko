@@ -91,26 +91,6 @@ shared-environment-root/
 └── PlannedFuelKPI/                 # Dynamic Excel context parser utilizing stateful tracking patterns
 ```
 
-### Operational Component Matrix
-
-* **`dependencies/`**  
-  Centralized shareable library pool (Apache POI, Log4j2, Google Guice, Hibernate, etc.) designed to enforce strict infrastructure decoupling, optimizing memory and disk footprint across the ecosystem.
-* **CryptoCertLoader/**  
-  Programmatic TLS Handshake Interceptor Shared Library. Automates dynamic keystore context management and hot-swaps in-memory SSLContext signatures without service restarts.
-* **DataTransformationRxWorkers/** Reactive Multi-Module ETL & Ingestion Engine на базе **RxJava 3** и **Google Guice 7**. Включает универсальный паттерн отказоустойчивости `AbstractResilientWorker` (контроль таймаутов через `System.nanoTime()` и экспоненциальную задержку с джиттером через `ThreadLocalRandom`), защищённые от джиттера окна планирования (`2000 ms`), двухуровневый бпрессур-контроль (`AtomicBoolean`), общий пул соединений **HikariCP** (`SharedInfraModule` + `entities.yaml`), динамическое YAML-обнаружение воркеров (`xn` / `xn <alias>`) и покрытие тестами **JUnit 5 / Mockito**.
-* **LangChain4j_StEntityResolution/** Deterministic-Guarded AI MDM Entity Resolution Service built on **Java 17**, **LangChain4j**, **Ollama (`qwen2.5:7b`)**, **Google Guice 7**, and **Hibernate 6**. Normalizes unstandardized 1C units of measurement via incremental dictionary caching with moderation states (`MDM_Unit_Dictionary`), strict JSON Schema structured outputs, composite regex guardrails (`NumericGuardrail`), multi-stage verification combining **Jaro-Winkler** lexical similarity with an **LLM-as-a-Judge** auditor (`UnitVerifierAgent`) and `NEEDS_REVIEW` quarantine routing, idempotent delta-upserts into MS SQL Server, and automated `exchange/result.yaml` execution receipts.
-* **GSPassportization/** High-Performance Gas Station Asset Staging Engine utilizing Google Guice DI, multi-schema authentication (`basic`, `token`, `none`, `oauth2 with caching`), configurable transport timeouts, runtime TLS certificate rotation, defensive JSON parsing, stream deduplication, and automated `exchange/result.yaml` reporting for SAP BW/4HANA.
-* **ActiveClientsNumber/** Timezone-Aware Corporate Member Telemetry ETL Agent utilizing Google Guice 7 DI, multi-schema authentication (`basic`, `token`, `none`, `oauth2` with caching), `Europe/Minsk` reporting period resolution, runtime TLS certificate rotation, dual-layer jittered exponential backoff retries (across both API fetch and MS SQL batch persistence), composite-key deduplication (`ACN_PK`), and automated `exchange/result.yaml` reporting for SAP BW/4HANA.
-* **RepairRequests/**  
-  Resilient Preemptive Auth 1C:TOiR Data Ingestor. A standalone synchronization module enforcing complete Separation of Concerns (SoC). It handles complex proxy-level constraints via decoupled request-scoped header injections and isolates deprecated security profiles, ensuring maximum ingestion fault-tolerance.
-* **FuelSurchargesCalculation/**  
-  Zero-Loss Accounting Metric Aggregator. A highly decoupled enterprise ETL engine designed around strict single-responsibility principles. It features an anti-deadlock synchronized bootstrap layer, native NIO character layer protection, and a fault-tolerant exponential backoff loop to completely bypass file-handling bottlenecks and operating system locks during downstream SAP BW loads.
-* **AdditionalBonus/**  
-  Cloud Excel Transformation Utility. An isolated pipeline that guarantees resource leak prevention and auto-cleanup by leveraging formula-driven connection throttling for large file optimization, delivering a fully decoupled footprint observability layer via runtime metadata state serialization.
-* **PlannedFuelKPI/**  
-  Resilient ETL Integration Agent. Designed around the Separation of Concerns (SoC) paradigm, this utility completely decouples stateful processing vectors to resolve complex infrastructure constraints. It features lock-free concurrent shared-stream reading via InputStream to bypass active operating system file handling locks and handles user-induced format mutations via an automated signature analysis engine.
-
-
 ---
 
 ### Core Architectural Principles & System Contracts
