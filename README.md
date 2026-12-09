@@ -1,12 +1,21 @@
 # Alexey Ekimenko
 
-**Enterprise Integration Architecture, Resilient Data Pipelines & Distributed System Design.**
+**Solutions & AI Architect (Java Ecosystem) | Distributed Systems, LLM Orchestration & Intelligent Data Platforms**
 
-Solutions & Integration Architect specializing in fault-tolerant data ecosystems, legacy-to-modern system bridging (SAP BW/4HANA, 1C, RDBMS), and modularizing monolithic ETL workflows into scalable, maintainable services.
+Architecting resilient, production-grade AI systems and high-throughput data ecosystems on the JVM. I specialize in bridging deterministic enterprise architectures with generative AI—designing fault-tolerant pipelines, autonomous agentic workflows, and governed data platforms built for reliability, observability, and scale.
 
-* **Architectural Governance & Design:** Domain-Driven Modularization (DDD), Separation of Concerns (SoC), Metadata-Driven Extensibility, Fault-Tolerant & Self-Healing Systems, Zero-Downtime Security Lifecycle, NFR Optimization (Throughput, Reliability, Observability).
-* **Integration & Data Engineering:** End-to-End ETL/ELT Pipelines, Multi-Source Ingestion (REST/OAuth2, JDBC, Legacy File Formats), Idempotent Data Processing & Deduplication, Transactional Batching, High-Concurrency Stream Orchestration.
-* **Technology Ecosystem:** Java Enterprise (JDK 17+), Reactive Streams (RxJava 3), AI & LLM Orchestration (LangChain4j, Ollama Structured Outputs, Deterministic Guardrails & LLM-as-a-Judge), NLP & Fuzzy Matching (Apache Commons Text), Dependency Injection (Google Guice), Resilience Patterns (Exponential Backoff & Jitter, Circuit/Budget Controls), Hibernate / HikariCP, Apache HttpClient 5, Automated QA (JUnit 5, Mockito), Structured Observability & Telemetry.
+### 🎯 Core Architectural Focus
+
+* **Enterprise AI & LLM Engineering:** Orchestrating production AI workflows on Java (`LangChain4j`, local & cloud inference via `Ollama`), deterministic output guardrails, `LLM-as-a-Judge` verification pipelines, semantic entity resolution, and AI-ready data preparation.
+* **Distributed Systems & Resilience:** Domain-Driven Modularization (`DDD`), reactive & asynchronous stream processing (`RxJava 3`), self-healing architectures (jittered exponential backoff, monotonic time-budgeting, deadlock recovery), and zero-downtime cryptographic security (`SSLContext` hot-swapping).
+* **Intelligent Data Engineering:** End-to-end idempotent ETL/ELT ingestion, multi-source integration (REST/OAuth2, RDBMS, enterprise ERP/DWH), transactional batching, and metadata-driven extensibility.
+
+### 🛠 Technology Ecosystem
+
+* **Core & Concurrency:** Java 17+, Reactive Streams (`RxJava 3`), `CompletableFuture`, Google Guice 7, Hibernate 6 / HikariCP
+* **AI & NLP:** `LangChain4j`, `Ollama` (Structured Outputs / JSON Schema), Deterministic Guardrails, Apache Commons Text (Fuzzy/Cosine/Levenshtein)
+* **Integration & Security:** Apache HttpClient 5, OAuth2 / Preemptive Auth, Dynamic JVM `cacerts` & `SSLContext` Management, Jackson, Apache POI
+* **Quality & Observability:** JUnit 5, Mockito, Structured Telemetry & Machine-Readable Scheduler Contracts (`YAML` receipts, exit codes)
 
 ---
 ## 🏗 Selected Enterprise Architectural Solutions
