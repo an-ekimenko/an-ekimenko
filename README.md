@@ -79,6 +79,14 @@ Architecting resilient, production-grade AI systems and high-throughput data eco
   - **Authenticated Handshake Interception (`CertUpdater` Facade):** Exposes a clean Facade API that injects credentials directly into the initial handshake request—preventing strict enterprise gateways from dropping connections (`401`/`403`) before certificate inspection completes—while discarding response payloads immediately via `HttpResponse.BodyHandlers.discarding()` to prevent memory bloat.
   - **In-Memory `SSLContext` Hot-Swapping (`KeyStoreManager`):** Re-initializes and injects the updated `SSLContext` directly into active JVM memory on the fly so HTTP connection pools  immediately leverage renewed certificates without restarting services.
   - **Deterministic Aliasing & Transactional Rollback:** Generates unique certificate aliases from `X500Principal` signatures, automatically replaces expired local entries (`checkValidity`), and creates timestamped backups (`yyyyMMdd_HHmmss`) of `cacerts` prior to disk writes—triggering an immediate rollback on any I/O failure to protect JVM security integrity.
+
+### [6. Self-Healing SAP BW/4HANA ETL Orchestration & DWH Maintenance Suite](https://github.com/an-ekimenko/ABAP-programs-for-SAP-BW-4HANA)
+
+*Target Systems: SAP BW/4HANA & BW on HANA (7.4 / 7.5) | 1C ERP Integration | SAP Process Chains (RSPC)*
+
+- **Architectural Challenge & Solution:** Standard SAP BW delta mechanisms and Process Chains lack built-in self-healing capabilities for upstream retroactive ERP mutations, hung DTP background workers, and dynamic slice refreshes. Extending the platform's end-to-end resilience principles directly into the data warehouse layer, architected a metadata-driven suite of native SAP BW orchestration utilities (`ABAP-programs-for-SAP-BW-4HANA`) to automate ADSO maintenance, enforce idempotent loads, and eliminate manual operational intervention in daily ETL pipelines.
+- **Specialized Orchestration Utilities:**
+    - **Monthly ADSO Slice Refresh (`Z_BW_RELOAD_BDGDSWHSL_LM`):** Neutralizes "phantom duplicates" caused by retroactive waybill edits in 1C ERP (which generate new technical keys `UIDDocument` + `Line` and mutate historical amounts). Driven by a custom control table (`ZBW_ADSO_RELOAD`), the utility dynamically resolves prior-month calendar windows, executes selective deletion (`RSDRD_SEL_DELETION`), dispatches asynchronous DTP loads (`CL_RSBK_DTP`), enforces a 900-second lock-and-timeout guard (aborting hung `BIDTPR_*` workers via `BP_JOB_ABORT` and purging failed requests), activates verified requests (`CL_RSDSO_ACTIVATE_API`), and checkpoints completed `YYYYMM` periods to guarantee idempotency.
     
 ---
 
