@@ -80,7 +80,7 @@ Architecting resilient, production-grade AI systems and high-throughput data eco
   - **In-Memory `SSLContext` Hot-Swapping (`KeyStoreManager`):** Re-initializes and injects the updated `SSLContext` directly into active JVM memory on the fly so HTTP connection pools  immediately leverage renewed certificates without restarting services.
   - **Deterministic Aliasing & Transactional Rollback:** Generates unique certificate aliases from `X500Principal` signatures, automatically replaces expired local entries (`checkValidity`), and creates timestamped backups (`yyyyMMdd_HHmmss`) of `cacerts` prior to disk writes—triggering an immediate rollback on any I/O failure to protect JVM security integrity.
 
-### [6. Self-Healing SAP BW/4HANA ETL Orchestration & DWH Maintenance Suite](https://github.com/an-ekimenko/ABAP-programs-for-SAP-BW-4HANA)
+### [6. Self-Healing SAP BW/4HANA ETL Orchestration & DWH Maintenance Suite](https://github.com/an-ekimenko/SAP-BW4HANA-ETL-Orchestration)
 
 *Target Systems: SAP BW/4HANA & BW on HANA (7.4 / 7.5) | 1C ERP Integration | SAP Process Chains (RSPC)*
 
