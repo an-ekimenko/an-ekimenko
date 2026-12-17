@@ -43,7 +43,20 @@ Architecting resilient, production-grade AI systems and high-throughput data eco
   - **Multi-Stage Verification & Rule Discovery:** Protects data integrity in `MappingValidationService` via strict Cyrillic checks (blocking `"паrа (2 шт)"`, `"comp"`), numeric and scale multiplier isolation (`тыс`, `млн`, `млрд`), Jaro-Winkler lexical similarity thresholds (`>= 0.72`), and single-letter unit protection (blocking `"лист"` &rarr; `"л"`). Non-trivial mappings undergo secondary semantic auditing via **LLM-as-a-Judge** (`UnitVerifierAgent`), while `UnknownRulesCollector` exports frequency-ranked YAML rule candidates (`*-candidates.yml`).
   - **Testing (`JUnit 5` & `Mockito`):** Isolated unit and pipeline behavioral test suite (`NumericGuardrailTest`, `MappingValidationServiceTest`, `EntityResolutionPipelineTest`) verifying signature splitting, lexical/numeric guardrails, dynamic prompt filtering, and quarantine routing via `ArgumentCaptor` and mock agents.
 
-### 3. Decoupled Spreadsheet & Analytical Ingestion Pipeline Suite
+### 3. [High-Scale AI Nomenclature Entity Resolution Engine](https://github.com/an-ekimenko/LangChain4j_NomResolution.git)
+
+*Target Systems: 1C ERP Staging | MS SQL Server (~652k MDM Catalogs) | Local LLM (Ollama) | SAP BW/4HANA*
+
+- **Architectural Challenge & Solution:** Unstandardized 1C ERP product and fuel names arrive with inconsistent word order, abbreviations, missing classifier codes (`CGI` is `NULL` in ~50% of records), and registration lag—where raw items appear days before canonical cards are created in MDM. Designed and built **LangChain4j_NomResolution** in Java 17 and Google Guice 7—a hybrid information-retrieval and **LLM-as-a-Judge** service that resolves raw accounting entries against ~652,000 canonical goods (`MDMNomenclature`) and fuel (`NomenclatureOil`) records into **MDM_Nomenclature_Dictionary**.
+- **Key Architectural Highlights:**
+  - **Lock-Free In-Memory Inverted IDF Index (`NomenclatureIndex` & `IndexSnapshot`):** Indexes ~652,000 goods and fuel records into an immutable `IndexSnapshot` swapped atomically via `volatile`. Pairs `O(1)` exact normalized lookup with a two-stage retrieval pipeline: Stage 1 accumulates Inverse Document Frequency (`IDF`) weights across primitive `int[]` posting lists (with soft `CGI` classifier boosting), followed by Stage 2 hybrid reranking (**45%** weighted IDF Dice token overlap + **30%** Jaro-Winkler similarity + **25%** numeric/grade consistency).
+  - **Domain-Aware Text Normalization & Self-Discovering Stop-Words (`TextNormalizer`):** Normalizes case, `ё -> е`, and dimension separators (`12х50` → `12x50`), preserves decimal dots strictly between digits, splits letter-digit boundaries (`М12х50`, `АИ92`), and applies lightweight Russian inflectional stemming for Cyrillic words `>= 5` chars (`"ступица"` / `"ступицы"` → `"ступиц"`). Externalizes stop-words into `config/stop-words.yml` and exports top-N frequent catalog tokens (`df` / `idf`) in ready-to-copy YAML format (`logs/stop-words-candidates.log`).
+  - **5-State Governance & Deferred `REJECTED` Re-Evaluation:** Manages records across `AUTO_VERIFIED`, `NEEDS_REVIEW`, `APPROVED`, `REJECTED` (automated temporary rejection automatically re-evaluated on subsequent runs to catch newly registered MDM items), and `MANUALLY_REJECTED` (permanently excluded).
+  - **Deterministic Packaging Guardrails & Resilient LLM Inference:** Blocks false matches between packaging/labels (`"Контрэтикетка Керосин 200 л"`) and actual products (`"Керосин КО-200л."`) even under LLM hallucinations, sanitizes quotes/backslashes in prompts, enforces compact JSON schemas (`qwen2.5:7b`, `repeatPenalty`), routes unparseable batches to `NEEDS_REVIEW` fallback, and persists database checkpoints via `HibernateBatchExecutor`.
+  - **Testing (`JUnit 5` & `Mockito`):** Behavioral and ranking test suites (`NomenclatureIndexTest`, `NomenclatureResolutionServiceTest`) verifying multi-token industrial part ranking (`ТО-28А.02.00.940`), article suffix tolerance (`DC108-72` → `DC108-35`), and deterministic packaging/label guardrails.
+
+
+### 4. Decoupled Spreadsheet & Analytical Ingestion Pipeline Suite
 
 *Target Systems: Corporate Excel Workbooks (UNC Network Shares & Cloud Storage) | SAP BW Data Bus | Enterprise Data Warehouses*
 
@@ -57,7 +70,7 @@ Architecting resilient, production-grade AI systems and high-throughput data eco
   - **Cloud Transfer Resilience & Memory Hygiene (`Spire.XLS`):** Pairs formula-driven connection handshake timeouts with unbounded read timeouts for large cloud payloads, enforces explicit native memory disposal (`workbook.dispose()`) and temp-file cleanup, and emits granular exit codes (`0`–`4`) plus YAML receipts (`exchange/result.yaml`) for scheduler diagnostics.
   - **Zero-Loss Precision Control:** Eliminates floating-point drift and scientific notation (`1.2E+2`) by normalizing regional decimal separators (`,` &rarr; `.`) and enforcing strict `BigDecimal` scaling (`RoundingMode.CEILING` / `HALF_UP`) before writing to the SAP integration bus.
 
-### 4. Resilient REST-to-PSA Enterprise Ingestion Agents Suite
+### 5. Resilient REST-to-PSA Enterprise Ingestion Agents Suite
 *Target Systems: Enterprise REST APIs | Microsoft IIS 10.0 / 1C:TOiR | MS SQL Server Staging (PSA) | SAP BW/4HANA*
 
 - **Shared Architectural Foundation & Capabilities:**
@@ -71,7 +84,7 @@ Architecting resilient, production-grade AI systems and high-throughput data eco
   - [**RepairRequests** *(1C:TOiR Equipment Maintenance & Repair Staging)*](https://github.com/an-ekimenko/RepairRequests): Synchronizes unfulfilled equipment maintenance and repair requests for gas station assets (coffee machines, tire inflation stations, vacuum cleaners) from the **1C:TOiR** REST API into MS SQL Server for **SAP BW/4HANA** operational reporting. Bypasses stateless Microsoft IIS 10.0 (`wsisapi.dll`) proxy drops via preemptive `BasicAuthCache` credentials, dynamically computes annual reporting windows (`Europe/Minsk`), and filters payloads by configurable equipment classifier suffixes.
   - [**ActiveClientsNumber** *(Corporate Client Activity & Monthly Metrics Agent)*](https://github.com/an-ekimenko/ActiveClientsNumber): Collects monthly and cumulative year-to-date statistics of active corporate clients segmented by corporate member codes (`memberCode`) into MS SQL Server to feed **SAP BW/4HANA** B2B analytics. Dynamically resolves preceding calendar month boundaries anchored to `Europe/Minsk`, executes two-step OAuth2 authentication with in-memory token caching, deduplicates records by composite keys (`YYYYMM` + `memberCode`), and extends jittered exponential backoff retries to the Hibernate DAO layer to survive MS SQL deadlocks (`Error 1205`).
 
-### [5. Dynamic Cryptographic SSL/TLS Trust Store Hot-Swapping System](https://github.com/an-ekimenko/CryptoCertLoader)
+### [6. Dynamic Cryptographic SSL/TLS Trust Store Hot-Swapping System](https://github.com/an-ekimenko/CryptoCertLoader)
 *Target Systems: JVM Security Infrastructure (`cacerts`) | Corporate API Gateways | Distributed Integration Agents*
 
 - **Architectural Challenge & Solution:** Frequent upstream SSL/TLS certificate rotations on corporate API gateways caused `PKIX path building failed` outages across scheduled ETL agents. Engineered **CryptoCertLoader** as a zero-dependency Java shared library (built purely on standard JDK `java.net.http.HttpClient` and `javax.net.ssl`) that programmatically intercepts remote certificate chains, updates the JVM `cacerts` truststore, and hot-swaps the active `SSLContext` at runtime without process restarts.
@@ -80,7 +93,7 @@ Architecting resilient, production-grade AI systems and high-throughput data eco
   - **In-Memory `SSLContext` Hot-Swapping (`KeyStoreManager`):** Re-initializes and injects the updated `SSLContext` directly into active JVM memory on the fly so HTTP connection pools  immediately leverage renewed certificates without restarting services.
   - **Deterministic Aliasing & Transactional Rollback:** Generates unique certificate aliases from `X500Principal` signatures, automatically replaces expired local entries (`checkValidity`), and creates timestamped backups (`yyyyMMdd_HHmmss`) of `cacerts` prior to disk writes—triggering an immediate rollback on any I/O failure to protect JVM security integrity.
 
-### [6. Self-Healing SAP BW/4HANA ETL Orchestration & DWH Maintenance Suite](https://github.com/an-ekimenko/SAP-BW4HANA-ETL-Orchestration)
+### [7. Self-Healing SAP BW/4HANA ETL Orchestration & DWH Maintenance Suite](https://github.com/an-ekimenko/SAP-BW4HANA-ETL-Orchestration)
 
 *Target Systems: SAP BW/4HANA & BW on HANA (7.4 / 7.5) | 1C ERP Integration | SAP Process Chains (RSPC)*
 
@@ -100,6 +113,7 @@ shared-environment-root/
 ├── CryptoCertLoader/               # Dynamic TLS certificate validation and SSLContext hot-swapping library
 ├── DataTransformationRxWorkers/    # Reactive multi-worker telemetry stream transformation engine
 ├── LangChain4j_StEntityResolution/ # Deterministic-guarded AI MDM entity resolution service (1C -> SAP BW/4HANA)
+├── LangChain4j_NomResolution/      # Hybrid IDF-index & LLM-as-a-Judge nomenclature resolution engine (~652k catalogs)
 ├── GSPassportization/              # High-performance web-API staging engine for gas station assets
 ├── ActiveClientsNumber/            # Timezone-aware corporate member telemetry ETL agent with dual-layer retries
 ├── RepairRequests/                 # Preemptive authentication 1C:TOiR staging area data ingestor
