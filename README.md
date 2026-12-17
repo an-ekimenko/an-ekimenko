@@ -33,30 +33,27 @@ Architecting resilient, production-grade AI systems and high-throughput data eco
   - **Shared Connection Pooling & Metadata-Driven Persistence:** Centralizes a singleton **HikariCP** connection pool in `SharedInfraModule` (`SessionFactory`), dynamically loads JPA entity models via classpath reflection from `entities.yaml`, and supports CLI crisis-mode overrides (`xn` / `xn <alias>`) defined in `application.yaml`.
   - **Testing (`JUnit 5` & `Mockito`):** Comprehensive unit test suite across all 4 Maven modules (`AbstractResilientWorkerTest`, `RxSchedulerMainTest`, `ACN_AppTest`, `FI_AppTest`, custom JSON deserializers, and atomic `ExecutionResultWriterTest`) utilizing `@TempDir` and static mocks.
 
- ### [2. Deterministic-Guarded AI Master Data Entity Resolution Engine](https://github.com/an-ekimenko/LangChain4j_StEntityResolution)
-*Target Systems: 1C ERP Staging | MS SQL Server | Local LLM (Ollama) | SAP BW/4HANA*
+ ### 2. Enterprise AI Master Data Entity Resolution Suite (`LangChain4j` & Local LLM)
 
-- **Architectural Challenge & Solution:** Volatile 1C ERP staging layers continuously ingest fragmented unit strings (e.g., `"к-т"`, `"туб. 15 мл"`, `"канстра 20лтр"`, `"бочЧк. 200л"`), breaking downstream analytical aggregations in **SAP BW/4HANA**. Designed and built **LangChain4j_StEntityResolution** in Java 17 and Google Guice 7—a deterministic-guarded AI integration service that normalizes raw unit variants into a centrally governed **MDM_Unit_Dictionary** reference table without relying on cloud APIs.
-- **Key Architectural Highlights:**
-  - **4-State Governance & Checkpointed Persistence:** Deduplicates raw strings against `MDM_Unit_Dictionary` before inference and manages mappings across four lifecycle states (`AUTO_VERIFIED`, `APPROVED`, `NEEDS_REVIEW` quarantine, `REJECTED`) with `ValidationReason` audit logs. Persists batches in transactional 50-record checkpoints via `HibernateBatchExecutor` with jittered exponential backoff.
-  - **Structured Outputs & Externalized YAML Guardrails:** Enforces LangChain4j JSON Schema outputs (`qwen2.5:7b`, `temperature = 0.0`) audited by `NumericGuardrail`. Externalizes unit and packaging rules into `config/unit-rules.yml` and `config/container-rules.yml`, enforces composite structural signatures (`"1 шт"` &rarr; `"шт"`, `"1,5л"` &rarr; `"1,5 л"`, preserving `"+ смазка"`), and repairs container typos (`"канстра"` &rarr; `"канистра"`) via bigram cosine similarity and Levenshtein edit distance.
-  - **Multi-Stage Verification & Rule Discovery:** Protects data integrity in `MappingValidationService` via strict Cyrillic checks (blocking `"паrа (2 шт)"`, `"comp"`), numeric and scale multiplier isolation (`тыс`, `млн`, `млрд`), Jaro-Winkler lexical similarity thresholds (`>= 0.72`), and single-letter unit protection (blocking `"лист"` &rarr; `"л"`). Non-trivial mappings undergo secondary semantic auditing via **LLM-as-a-Judge** (`UnitVerifierAgent`), while `UnknownRulesCollector` exports frequency-ranked YAML rule candidates (`*-candidates.yml`).
-  - **Testing (`JUnit 5` & `Mockito`):** Isolated unit and pipeline behavioral test suite (`NumericGuardrailTest`, `MappingValidationServiceTest`, `EntityResolutionPipelineTest`) verifying signature splitting, lexical/numeric guardrails, dynamic prompt filtering, and quarantine routing via `ArgumentCaptor` and mock agents.
+*Target Systems: 1C ERP Staging | MS SQL Server | Docker Qdrant | Local LLM (Ollama) | SAP BW/4HANA*
 
-### 3. [Hybrid RAG Nomenclature Entity Resolution Engine](https://github.com/an-ekimenko/LangChain4j_NomResolution)
+A family of deterministic-guarded Java 17 & Google Guice 7 AI integration services that resolve unstandardized 1C ERP master data into centrally governed MDM reference dictionaries without relying on cloud APIs.
 
-*Target Systems: 1C ERP Staging | MS SQL Server (~652k MDM Catalogs) | Docker Qdrant | Local LLM (Ollama)*
+* **Shared Architectural Foundation:**
+  * **Zero-Cloud Local Inference:** Powered by LangChain4j and local Ollama (`qwen2.5:7b`) enforcing strict JSON outputs (`temperature = 0.0`), prompt sanitization, and secondary **LLM-as-a-Judge** verification.
+  * **Governed Moderation & Checkpointed Persistence:** Deduplicates raw records prior to inference, isolates uncertain matches into manual review queues (`NEEDS_REVIEW`), and persists transactional batches via `HibernateBatchExecutor` with monotonic-clock exponential backoff and jitter.
+  * **Self-Improving Rule & Stop-Word Discovery:** Automatically logs unrecognized tokens and frequent catalog noise into ready-to-copy YAML candidate templates (`logs/*-candidates.*`) for continuous domain tuning.
+  * **Behavioral Verification (`JUnit 5` & `Mockito`):** Isolated unit and pipeline test suites covering domain guardrails, lexical/semantic fallbacks, and LLM judge routing.
 
-* **Architectural Challenge & Solution:** Unstandardized 1C ERP product and fuel names arrive with inconsistent word order, abbreviations, synonyms, missing classifier codes (`CGI` is `NULL` in ~50% of records), and registration lag—where raw items appear days before canonical cards are registered in MDM [0.1.20]. Designed and built **LangChain4j_NomResolution** in Java 17 and Google Guice 7—a **Hybrid RAG** and **LLM-as-a-Judge** service that resolves raw accounting entries against ~652,000 canonical goods (`MDMNomenclature`) and active fuel (`NomenclatureOil`) records into **`MDM_Nomenclature_Dictionary`** [0.1.20].
+* **2.1. [Measurement Unit & Packaging Resolution Engine](https://github.com/an-ekimenko/LangChain4j_StEntityResolution)** *(1C ERP → MS SQL → SAP BW/4HANA)*
+  * **Focus:** High-precision normalization of fragmented unit and container strings (`"к-т"`, `"туб. 15 мл"`, `"канстра 20лтр"`, `"бочЧк. 200л"`) into a 4-state `MDM_Unit_Dictionary` for downstream **SAP BW/4HANA** reporting.
+  * **Unique Mechanics:** Externalized YAML rule engines (`unit-rules.yml`, `container-rules.yml`), structural composite signatures (`"1 шт"` → `"шт"`, preserving `"+ смазка"`), bigram cosine + Levenshtein typo repair (`"канстра"` → `"канистра"`), strict Cyrillic enforcement (`"паrа"`), scale multiplier isolation (`тыс`, `млн`, `млрд`), and single-letter unit protection (blocking `"лист"` → `"л"`).
 
-* **Key Architectural Highlights:**
-  * **Hybrid Sparse & Dense Retrieval (`NomenclatureIndex` + `QdrantSemanticRetriever`):** Fuses a lock-free in-memory inverted IDF index (`IndexSnapshot` via `volatile`) with dense cosine vector search in **Docker Qdrant** (`bge-m3` embeddings, deterministic UUID upserts, and graceful sparse-only fallback)—capturing both exact article numbers and synonym phrasing across ~652k entries, followed by multi-factor reranking (**45%** IDF Dice overlap, **30%** Jaro-Winkler, **25%** numeric consistency, plus soft `CGI` boosting) [0.1.20].
-  * **Domain-Aware NLP & Self-Discovering Stop-Words (`TextNormalizer`):** Standardizes case, `ё -> е`, and dimension delimiters (`12х50` → `12x50`), preserves decimal points (`1.5`), isolates letter-digit boundaries (`М12х50` → `м 12 x 50`, `АИ92` → `аи 92`), applies Russian inflectional stemming (`"ступица"` / `"ступицы"` → `"ступиц"`), and exports high-frequency catalog tokens (`df`/`idf`) to `logs/stop-words-candidates.log` [0.1.20].
-  * **5-State Governance & Deferred Retry (`DictionaryStatus`):** Tracks mappings across `AUTO_VERIFIED`, `NEEDS_REVIEW`, `APPROVED`, `REJECTED` (automatically re-evaluated on subsequent runs to catch newly created MDM cards), and `MANUALLY_REJECTED` [0.1.20].
-  * **Packaging Guardrails, Resilient LLM Judge & Checkpointing:** Blocks label/container mismatches against actual products (`"Контрэтикетка Керосин 200 л"` ≠ `"Керосин КО-200л."`), sanitizes raw 1C quotes/backslashes before prompt construction, enforces compact JSON schemas (`qwen2.5:7b`) with `NEEDS_REVIEW` fallback on parse errors, and flushes transactional checkpoints via `HibernateBatchExecutor` with monotonic exponential backoff [0.1.20].
-  * **Testing (`JUnit 5` & `Mockito`):** Verifies multi-token industrial part ranking, article suffix matching, packaging collision blocks, and Qdrant semantic retrieval fallbacks via `NomenclatureIndexTest` and `NomenclatureResolutionServiceTest` [0.1.20].
+* **2.2. [Hybrid RAG Nomenclature Entity Resolution Engine](https://github.com/an-ekimenko/LangChain4j_NomResolution)** *(1C ERP → MS SQL ~652k Catalogs & Docker Qdrant)*
+  * **Focus:** Large-scale entity resolution of raw product and fuel names (with ~50% missing `CGI` codes and multi-day MDM registration lag) against ~652,000 canonical goods (`MDMNomenclature`) and fuel (`NomenclatureOil`) items into a 5-state `MDM_Nomenclature_Dictionary`.
+  * **Unique Mechanics:** Hybrid retrieval fusing a lock-free in-memory inverted IDF index (`IndexSnapshot` via `volatile`) with dense cosine vector search in **Docker Qdrant** (`bge-m3` embeddings, deterministic UUID upserts), multi-factor reranking (**45%** IDF Dice, **30%** Jaro-Winkler, **25%** numeric consistency + `CGI` boost), Russian inflectional stemming (`"ступицы"` → `"ступиц"`), packaging/label collision guardrails (`"Контрэтикетка Керосин 200 л"` ≠ `"Керосин КО-200л."`), and automated deferred re-evaluation of `REJECTED` items.
 
-### 4. Decoupled Spreadsheet & Analytical Ingestion Pipeline Suite
+### 3. Decoupled Spreadsheet & Analytical Ingestion Pipeline Suite
 
 *Target Systems: Corporate Excel Workbooks (UNC Network Shares & Cloud Storage) | SAP BW Data Bus | Enterprise Data Warehouses*
 
@@ -70,7 +67,7 @@ Architecting resilient, production-grade AI systems and high-throughput data eco
   - **Cloud Transfer Resilience & Memory Hygiene (`Spire.XLS`):** Pairs formula-driven connection handshake timeouts with unbounded read timeouts for large cloud payloads, enforces explicit native memory disposal (`workbook.dispose()`) and temp-file cleanup, and emits granular exit codes (`0`–`4`) plus YAML receipts (`exchange/result.yaml`) for scheduler diagnostics.
   - **Zero-Loss Precision Control:** Eliminates floating-point drift and scientific notation (`1.2E+2`) by normalizing regional decimal separators (`,` &rarr; `.`) and enforcing strict `BigDecimal` scaling (`RoundingMode.CEILING` / `HALF_UP`) before writing to the SAP integration bus.
 
-### 5. Resilient REST-to-PSA Enterprise Ingestion Agents Suite
+### 4. Resilient REST-to-PSA Enterprise Ingestion Agents Suite
 *Target Systems: Enterprise REST APIs | Microsoft IIS 10.0 / 1C:TOiR | MS SQL Server Staging (PSA) | SAP BW/4HANA*
 
 - **Shared Architectural Foundation & Capabilities:**
@@ -84,7 +81,7 @@ Architecting resilient, production-grade AI systems and high-throughput data eco
   - [**RepairRequests** *(1C:TOiR Equipment Maintenance & Repair Staging)*](https://github.com/an-ekimenko/RepairRequests): Synchronizes unfulfilled equipment maintenance and repair requests for gas station assets (coffee machines, tire inflation stations, vacuum cleaners) from the **1C:TOiR** REST API into MS SQL Server for **SAP BW/4HANA** operational reporting. Bypasses stateless Microsoft IIS 10.0 (`wsisapi.dll`) proxy drops via preemptive `BasicAuthCache` credentials, dynamically computes annual reporting windows (`Europe/Minsk`), and filters payloads by configurable equipment classifier suffixes.
   - [**ActiveClientsNumber** *(Corporate Client Activity & Monthly Metrics Agent)*](https://github.com/an-ekimenko/ActiveClientsNumber): Collects monthly and cumulative year-to-date statistics of active corporate clients segmented by corporate member codes (`memberCode`) into MS SQL Server to feed **SAP BW/4HANA** B2B analytics. Dynamically resolves preceding calendar month boundaries anchored to `Europe/Minsk`, executes two-step OAuth2 authentication with in-memory token caching, deduplicates records by composite keys (`YYYYMM` + `memberCode`), and extends jittered exponential backoff retries to the Hibernate DAO layer to survive MS SQL deadlocks (`Error 1205`).
 
-### [6. Dynamic Cryptographic SSL/TLS Trust Store Hot-Swapping System](https://github.com/an-ekimenko/CryptoCertLoader)
+### [5. Dynamic Cryptographic SSL/TLS Trust Store Hot-Swapping System](https://github.com/an-ekimenko/CryptoCertLoader)
 *Target Systems: JVM Security Infrastructure (`cacerts`) | Corporate API Gateways | Distributed Integration Agents*
 
 - **Architectural Challenge & Solution:** Frequent upstream SSL/TLS certificate rotations on corporate API gateways caused `PKIX path building failed` outages across scheduled ETL agents. Engineered **CryptoCertLoader** as a zero-dependency Java shared library (built purely on standard JDK `java.net.http.HttpClient` and `javax.net.ssl`) that programmatically intercepts remote certificate chains, updates the JVM `cacerts` truststore, and hot-swaps the active `SSLContext` at runtime without process restarts.
@@ -93,7 +90,7 @@ Architecting resilient, production-grade AI systems and high-throughput data eco
   - **In-Memory `SSLContext` Hot-Swapping (`KeyStoreManager`):** Re-initializes and injects the updated `SSLContext` directly into active JVM memory on the fly so HTTP connection pools  immediately leverage renewed certificates without restarting services.
   - **Deterministic Aliasing & Transactional Rollback:** Generates unique certificate aliases from `X500Principal` signatures, automatically replaces expired local entries (`checkValidity`), and creates timestamped backups (`yyyyMMdd_HHmmss`) of `cacerts` prior to disk writes—triggering an immediate rollback on any I/O failure to protect JVM security integrity.
 
-### [7. Self-Healing SAP BW/4HANA ETL Orchestration & DWH Maintenance Suite](https://github.com/an-ekimenko/SAP-BW4HANA-ETL-Orchestration)
+### [6. Self-Healing SAP BW/4HANA ETL Orchestration & DWH Maintenance Suite](https://github.com/an-ekimenko/SAP-BW4HANA-ETL-Orchestration)
 
 *Target Systems: SAP BW/4HANA & BW on HANA (7.4 / 7.5) | 1C ERP Integration | SAP Process Chains (RSPC)*
 
