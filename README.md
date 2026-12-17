@@ -43,7 +43,7 @@ Architecting resilient, production-grade AI systems and high-throughput data eco
   - **Multi-Stage Verification & Rule Discovery:** Protects data integrity in `MappingValidationService` via strict Cyrillic checks (blocking `"паrа (2 шт)"`, `"comp"`), numeric and scale multiplier isolation (`тыс`, `млн`, `млрд`), Jaro-Winkler lexical similarity thresholds (`>= 0.72`), and single-letter unit protection (blocking `"лист"` &rarr; `"л"`). Non-trivial mappings undergo secondary semantic auditing via **LLM-as-a-Judge** (`UnitVerifierAgent`), while `UnknownRulesCollector` exports frequency-ranked YAML rule candidates (`*-candidates.yml`).
   - **Testing (`JUnit 5` & `Mockito`):** Isolated unit and pipeline behavioral test suite (`NumericGuardrailTest`, `MappingValidationServiceTest`, `EntityResolutionPipelineTest`) verifying signature splitting, lexical/numeric guardrails, dynamic prompt filtering, and quarantine routing via `ArgumentCaptor` and mock agents.
 
-### 3. [Hybrid RAG Nomenclature Entity Resolution Engine]([https://github.com](https://github.com/an-ekimenko/LangChain4j_NomResolution.git))
+### 3. [Hybrid RAG Nomenclature Entity Resolution Engine](https://github.com/an-ekimenko/LangChain4j_NomResolution.git))
 
 *Target Systems: 1C ERP Staging | MS SQL Server (~652k MDM Catalogs) | Docker Qdrant | Local LLM (Ollama)*
 
