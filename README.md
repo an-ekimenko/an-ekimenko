@@ -143,7 +143,8 @@ Architectural designs are verified against rigorous automated quality control cr
 
 ---
 
-## ✉️ Contact & Collaboration
+## ✉ Contact & Collaboration
 
-*   **Email:** [a.ekimenko@beloil.by]
-*   **LinkedIn / Telegram:** [@an_ekimenko]
+- **Telegram:** [@an_ekimenko](https://t.me)
+- **Email:** [a.ekimenko@beloil.by](mailto:a.ekimenko@beloil.by) 
+
