@@ -30,5 +30,5 @@ I design fault-tolerant JVM integration platforms and production AI workflows—
 
 ### ✉ Contact
 * **Telegram:** [@an_ekimenko](https://t.me/an_ekimenko)
-* **Email:** [a.ekimenko@gmail.com](mailto:a.ekimenko@gmail.com)
+* **Email:** [a.ekimenko@beloil.com](mailto:a.ekimenko@beloil.com)
 
