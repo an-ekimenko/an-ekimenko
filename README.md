@@ -29,6 +29,6 @@ I design fault-tolerant JVM integration platforms and production AI workflows—
 * **Decoupled Spreadsheet Pipelines** ([***PlannedFuelKPI***](https://github.com/an-ekimenko/PlannedFuelKPI) · [***FuelSurchargesCalculation***](https://github.com/an-ekimenko/FuelSurchargesCalculation)) — Stateful Apache POI extractors with lock-free file reads and `BigDecimal` precision controls for SAP BW ingestion.
 
 ### ✉ Contact
-* **Telegram:** [@an_ekimenko](https://t.me)
-* **Email:** [zalalg2021@gmail.com](mailto:zalalg2021@gmail.com)
+* **Telegram:** [@an_ekimenko](https://t.me/an_ekimenko)
+* **Email:** [a.ekimenko@gmail.com](mailto:a.ekimenko@gmail.com)
 
